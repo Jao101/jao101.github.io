@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.jao101.komposition",
+      "sha256_cert_fingerprints": ["B1:50:02:74:73:08:6D:28:6B:11:69:F6:BF:36:BC:6A:DB:E8:FA:64:C5:B5:F1:72:BD:99:A2:B7:F6:14:04:18"]
+    }
+  }
+]
