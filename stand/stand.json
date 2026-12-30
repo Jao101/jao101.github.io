@@ -1,0 +1,29 @@
+{
+ "title": "App 3.0.34",
+ "state": "run",
+ "steps": [
+  {
+   "t": "Vorbereiten",
+   "min": 1,
+   "s": 1798655112000,
+   "e": 1798655172000
+  },
+  {
+   "t": "App-Tests",
+   "min": 4,
+   "s": 1798655172000
+  },
+  {
+   "t": "App bauen und signieren",
+   "min": 5
+  },
+  {
+   "t": "Schlusstest auf GitHub",
+   "min": 5
+  },
+  {
+   "t": "Veröffentlichen und Datei prüfen",
+   "min": 2
+  }
+ ]
+}

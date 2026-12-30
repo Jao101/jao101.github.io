@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Fortschritt</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#16181d;--mu:#646873;--line:#e6e6eb;--nacht:#2b3c60;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#111318;--fg:#f1f2f5;--mu:#a2a7b3;--line:#2a2e38;--nacht:#8fa6d8;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:40px 16px}
+h1{font-size:22px;margin:0 0 20px}
+#p{font-size:56px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#s{color:var(--mu);margin:6px 0 16px}
+.bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--nacht);border-radius:7px;transition:width 1s linear}
+ol{list-style:none;margin:28px 0;padding:0}
+li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);color:var(--mu)}
+li.now{color:var(--fg);font-weight:600}li.done{color:var(--fg)}
+.fail #s,.fail li.now{color:var(--bad)}.fail .bar i{background:var(--bad)}
+small{color:var(--mu)}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1 id="t">Fortschritt</h1>
+<div id="p">–</div>
+<div id="s" role="status">Lädt</div>
+<div class="bar" id="b" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+<ol id="l"></ol>
+<small id="u"></small>
+</main>
+<script>
+// stand.json: { title, state: run|ok|fail, steps: [{ t, min, s, e }] } – min = übliche Dauer in Minuten, s/e = Beginn/Ende (ms)
+const $ = (i) => document.getElementById(i), SRC = "https://api.github.com/repos/Jao101/jao101.github.io/contents/stand/stand.json";
+let D = null, last = 0, err = false, busy = false;
+const hm = (t) => new Date(t).toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" });
+async function load() {
+  if (busy) return; busy = true;
+  try { const r = await fetch(SRC, { headers: { Accept: "application/vnd.github.raw+json" }, cache: "no-store" }); if (!r.ok) throw 0; D = await r.json(); err = false; } catch { err = true; }
+  last = Date.now(); busy = false; draw();
+}
+function draw() {
+  if (!D) { $("s").textContent = err ? "Stand nicht erreichbar, neuer Versuch folgt" : "Lädt"; return; }
+  const now = Date.now(), sum = D.steps.reduce((a, x) => a + x.min, 0);
+  // Im laufenden Schritt nach üblicher Dauer weiterfüllen, aber höchstens bis 95 % des Schritts
+  const done = D.steps.reduce((a, x) => a + (x.e ? x.min : x.s && D.state === "run" ? x.min * Math.min(0.95, Math.max(0, now - x.s) / (x.min * 6e4)) : 0), 0);
+  const p = D.state === "ok" ? 100 : Math.min(99, Math.floor((done / sum) * 100)), i = D.steps.findIndex((x) => x.s && !x.e), c = D.steps[i];
+  document.body.className = D.state;
+  $("t").textContent = D.title; document.title = `${p} % ${D.title}`; $("p").textContent = p + " %"; $("b").firstElementChild.style.width = p + "%"; $("b").setAttribute("aria-valuenow", p);
+  const text = D.state === "ok" ? "Fertig" : D.state === "fail" ? "Angehalten, Claude schaut es an" : c ? `${c.t}, seit ${Math.max(0, Math.floor((now - c.s) / 6e4))} Min.` : "Wartet";
+  if ($("s").textContent !== text) $("s").textContent = text;
+  $("l").replaceChildren(...D.steps.map((x, k) => { const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("span"); li.className = x.e ? "done" : k === i ? "now" : ""; a.textContent = x.t; b.textContent = x.e ? hm(x.e) : k === i ? (D.state === "fail" ? "angehalten" : "läuft") : ""; li.append(a, b); return li; }));
+  $("u").textContent = err ? "Gerade keine Verbindung, Balken ist geschätzt." : `Schritte sind echt, dazwischen ist der Balken geschätzt. Geprüft um ${hm(last)}.`;
+}
+// GitHub erlaubt 60 Abfragen pro Stunde: alle 70 s, nur solange die Seite sichtbar ist
+setInterval(() => { if (document.hidden) return; draw(); if (Date.now() - last > (D && D.state !== "run" ? 18e4 : 7e4)) load(); }, 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - last > 2e4) load(); });
+load();
+</script>
+</body>
+</html>
