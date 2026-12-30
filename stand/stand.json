@@ -11,11 +11,13 @@
   {
    "t": "App-Tests",
    "min": 4,
-   "s": 1798655172000
+   "s": 1798655172000,
+   "e": 1798655379030
   },
   {
    "t": "App bauen und signieren",
-   "min": 5
+   "min": 5,
+   "s": 1798655379030
   },
   {
    "t": "Schlusstest auf GitHub",
